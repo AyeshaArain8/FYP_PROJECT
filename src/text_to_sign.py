@@ -210,8 +210,8 @@ def _draw_hand(image, flat_hand, bounds):
 
 def _font(size):
     candidates = [
-        "C:/Windows/Fonts/arial.ttf",
-        "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+        "C:/Windows/Fonts/arialbd.ttf",
+        "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
     ]
     for path in candidates:
         try:
@@ -229,7 +229,7 @@ def _render_frame(frame, bounds, word):
                             size-12*SUPERSAMPLE, size-12*SUPERSAMPLE),
                            radius=20*SUPERSAMPLE,
                            outline=(225, 229, 236, 255), width=2*SUPERSAMPLE)
-    font = _font(22 * SUPERSAMPLE)
+    font = _font(36 * SUPERSAMPLE)
     label = word.replace("_", " ").replace("-", " ").title()
     draw.text((size//2, 38*SUPERSAMPLE), label, anchor="mm",
               font=font, fill=(48, 55, 68, 255))
