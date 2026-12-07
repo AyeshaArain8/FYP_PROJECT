@@ -35,6 +35,14 @@ st.set_page_config(
     page_icon="🤟",
 )
 
+try:
+    CLOUD_DEPLOYMENT = (
+        str(st.secrets.get("DEPLOYMENT", "local")).lower() == "cloud"
+    )
+except Exception:
+    CLOUD_DEPLOYMENT = False
+
+
 st.markdown("""
 <style>
 .stApp { background: #F5F8FC; color: #17212B; }
@@ -409,24 +417,93 @@ with col1:
                     Path(video_path).unlink(missing_ok=True)
 
         else:
-            st.caption(
-                "Green landmarks show hand detection. Sign normally; stable signs are converted to text and voice automatically."
-            )
+            if CLOUD_DEPLOYMENT:
+                import time
+                from streamlit_webrtc import webrtc_streamer
+                from live_webrtc import LiveSignProcessor
 
-            if st.button(
-                "🎥 Start Live Camera",
-                use_container_width=True
-            ):
-                script_path = str(
-                    Path(__file__).resolve().parent
-                    / "predict_live_continuous.py"
+                st.caption(
+                    "Allow browser camera access, press START, and perform PSL signs."
                 )
-                subprocess.Popen(
-                    [sys.executable, script_path]
+
+                processor = st.session_state.get("psl_live_processor")
+                if processor is None:
+                    processor = LiveSignProcessor(model, classes)
+                    st.session_state["psl_live_processor"] = processor
+
+                if st.button("Clear recognized signs", key="clear_cloud_signs"):
+                    processor.clear()
+
+                rtc = webrtc_streamer(
+                    key="psl-live-camera",
+                    video_frame_callback=processor.process_frame,
+                    rtc_configuration={
+                        "iceServers": [
+                            {"urls": ["stun:stun.l.google.com:19302"]}
+                        ]
+                    },
+                    media_stream_constraints={
+                        "video": True,
+                        "audio": False,
+                    },
                 )
-                st.success(
-                    "Live camera window launched — check your taskbar."
+
+                status_box = st.empty()
+                result_box = st.empty()
+
+                if rtc.state.playing:
+                    while rtc.state.playing:
+                        glosses, last_guess, hand_detected, error = (
+                            processor.snapshot()
+                        )
+
+                        if error:
+                            status_box.error(
+                                f"Live recognition error: {error}"
+                            )
+                            break
+
+                        status_box.caption(
+                            f"Hand detected: {'Yes' if hand_detected else 'No'}"
+                            f" | Current prediction: {last_guess}"
+                        )
+
+                        if glosses:
+                            result_box.markdown(
+                                "**Recognized PSL signs:** "
+                                + " ? ".join(glosses)
+                            )
+                        else:
+                            result_box.info(
+                                "Perform a sign in front of the camera."
+                            )
+
+                        time.sleep(0.15)
+                else:
+                    st.info(
+                        "Press START in the camera preview to begin recognition."
+                    )
+
+            else:
+                st.caption(
+                    "Green landmarks show hand detection. Sign normally; "
+                    "stable signs are converted to text and voice automatically."
                 )
+
+                if st.button(
+                    "Start Live Camera",
+                    use_container_width=True
+                ):
+                    script_path = str(
+                        Path(__file__).resolve().parent
+                        / "predict_live_continuous.py"
+                    )
+                    subprocess.Popen(
+                        [sys.executable, script_path]
+                    )
+                    st.success(
+                        "Live camera window launched - check your taskbar."
+                    )
 
     with st.expander("🎯 Calibrate an existing PSL sign"):
         st.write("Record camera-specific examples for an existing PSL word that the model confuses.")
