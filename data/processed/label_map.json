@@ -67,7 +67,8 @@
     "welldone",
     "where",
     "who",
-    "you"
+    "you",
+    "victory"
   ],
   "class_to_idx": {
     "absolutely": 0,
@@ -137,6 +138,7 @@
     "welldone": 64,
     "where": 65,
     "who": 66,
-    "you": 67
+    "you": 67,
+    "victory": 68
   }
 }
